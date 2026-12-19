@@ -1,0 +1,6 @@
+{
+  "name": "AvittaControl",
+  "description": "Espaço acolhedor de disciplina pessoal para cumprir o que você decidiu, em Modo Avião, com propósitos claros, marcos gentis e sem culpa. Sua decisão. Sua ação.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
