@@ -110,7 +110,7 @@ export default function App() {
       />
 
       {/* Calm minimal header */}
-      <header className="relative z-10 border-b border-[#333333]/70 bg-[#161616]/68 backdrop-blur-sm">
+      <header className="relative z-10 border-b border-[#CBCCC7]/70 bg-[#F6F6F3]/68 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <img

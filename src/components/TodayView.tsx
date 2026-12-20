@@ -76,8 +76,8 @@ export function TodayView({
           </h1>
         </div>
 
-        <div className="card-3d flex items-center gap-2.5 rounded-2xl border border-white/10 bg-surface px-4 py-2.5">
-          <Flame className="h-5 w-5 text-[#f5c518]" aria-hidden="true" />
+        <div className="card-3d flex items-center gap-2.5 rounded-2xl border border-white/75 bg-surface px-4 py-2.5">
+          <Flame className="h-5 w-5 text-[#936D49]" aria-hidden="true" />
           <div>
             <p className="font-mono text-xl font-bold leading-none tabular-nums text-ink">
               {streak} {streak === 1 ? 'dia' : 'dias'}
@@ -93,11 +93,11 @@ export function TodayView({
       {!isOnline ? (
         <div
           role="status"
-          className="card-3d-warm flex flex-col gap-3 rounded-2xl border border-[#f5c518]/35 bg-[#1e1e1e]/94 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="card-3d-warm flex flex-col gap-3 rounded-2xl border border-[#936D49]/35 bg-[#F3ECE2]/94 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
-            <Plane className="mt-0.5 h-5 w-5 shrink-0 text-[#f5c518]" />
-            <p className="text-[14px] leading-relaxed text-[#f5f2ea]">
+            <Plane className="mt-0.5 h-5 w-5 shrink-0 text-[#936D49]" />
+            <p className="text-[14px] leading-relaxed text-[#3D2C1E]">
               Seu aparelho está <strong>sem conexão</strong> (Modo Avião ativo).
               Quando quiser voltar a receber ligações e mensagens, pode desativá-lo.
             </p>
@@ -106,7 +106,7 @@ export function TodayView({
             type="button"
             disabled={isChecking}
             onClick={() => onRecheckConnectivity()}
-            className="btn-3d-soft inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#f5c518]/35 bg-[#2a2a2a] px-4 text-[14px] font-semibold text-[#f5c518] hover:bg-[#333333] disabled:opacity-60 whitespace-nowrap"
+            className="btn-3d-soft inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#936D49]/35 bg-[#E7DAC9] px-4 text-[14px] font-semibold text-[#643F25] hover:bg-[#DECDB7] disabled:opacity-60 whitespace-nowrap"
           >
             <RefreshCw className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} />
             {isChecking ? 'Verificando...' : 'Verificar'}
@@ -116,7 +116,7 @@ export function TodayView({
         lastTransition === 'went-online' && (
           <div
             role="status"
-            className="card-3d-featured flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-accent-surface px-4 py-3.5"
+            className="card-3d-featured flex items-center justify-between gap-3 rounded-2xl border border-white/75 bg-accent-surface px-4 py-3.5"
           >
             <div className="flex items-center gap-3 text-[14px] font-medium text-accent-soft">
               <Wifi className="h-5 w-5 shrink-0 text-accent" />
@@ -136,7 +136,7 @@ export function TodayView({
 
       {/* Featured current activity */}
       {featured ? (
-        <article className="card-3d-featured rounded-3xl border border-white/10 bg-accent-surface p-6 sm:p-7">
+        <article className="card-3d-featured rounded-3xl border border-white/75 bg-accent-surface p-6 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-ink-secondary">
             <span className="font-semibold text-accent-soft">
               {featured.status === 'em_foco'
