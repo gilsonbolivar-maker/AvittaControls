@@ -236,5 +236,5 @@
 .focus-dial p:first-child{font-size:clamp(32px,10vw,46px);text-shadow:0 3px 4px #000}
 .focus-dial p:last-child{font-size:12px}
 nav{box-shadow:0 -8px 20px #0005}
-@media(max-width:410px){header span.rounded-full{display:none}}
+@media(max-width:410px){header span.rounded-full{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
