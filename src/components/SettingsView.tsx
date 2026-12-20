@@ -218,6 +218,9 @@ export function SettingsView({
         <div className="mt-3">
           <BrandPill />
         </div>
+        <p className="mt-4 border-t border-line pt-3 text-[13px] text-ink-muted">
+          Versão {__APP_VERSION__}
+        </p>
       </div>
 
       {showIOSGuide && (

@@ -10,9 +10,16 @@ import { VitePWA } from 'vite-plugin-pwa';
 // or the installed PWA opens to a 404 instead of the app.
 const BASE_PATH = '/AvittaControls/';
 
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')
+) as { version: string };
+
 export default defineConfig(() => {
   return {
     base: BASE_PATH,
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+    },
     plugins: [
       react(),
       tailwindcss(),

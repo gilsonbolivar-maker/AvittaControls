@@ -123,6 +123,9 @@ export default function App() {
             <span className="font-display text-[19px] font-extrabold tracking-tight text-ink">
               AvittaControl
             </span>
+            <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+              v{__APP_VERSION__}
+            </span>
           </div>
           <span className="text-[13px] font-medium text-ink-muted">
             Sua decisão. Sua ação.
