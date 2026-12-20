@@ -5,8 +5,14 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// GitHub Pages serves this project at /AvittaControls/, not at the domain root.
+// base, manifest.id/start_url/scope and icon paths must all agree on that prefix,
+// or the installed PWA opens to a 404 instead of the app.
+const BASE_PATH = '/AvittaControls/';
+
 export default defineConfig(() => {
   return {
+    base: BASE_PATH,
     plugins: [
       react(),
       tailwindcss(),
@@ -14,7 +20,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
-          id: '/',
+          id: BASE_PATH,
           name: 'AvittaControl',
           short_name: 'Avitta',
           description: 'Sua decisão. Sua ação. Espaço acolhedor de disciplina pessoal com Modo Avião.',
@@ -22,24 +28,24 @@ export default defineConfig(() => {
           background_color: '#E7E5DE',
           display: 'standalone',
           orientation: 'portrait',
-          start_url: '/',
-          scope: '/',
+          start_url: BASE_PATH,
+          scope: BASE_PATH,
           lang: 'pt-BR',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${BASE_PATH}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${BASE_PATH}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${BASE_PATH}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
