@@ -99,23 +99,23 @@ async function resolveProbeForManualCheck(): Promise<boolean> {
   if (outcome === 'online') return true;
   if (outcome === 'offline') return false;
 
-  // Fallback lightweight same-origin check when /ping.txt returned an inconclusive response
+  // Inconclusive (timeout or a non-'ok' response): give the network one more,
+  // longer chance via the SAME no-cache, network-only endpoint. Do not fall
+  // back to fetching "/" or any other app page — those are precached by the
+  // service worker and can be answered from local cache while fully offline,
+  // which would wrongly report "online" and give false certainty of a
+  // connection.
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
   }
-  try {
-    const res = await fetchWithTimeout(
-      `/?chk=${Date.now()}`,
-      { method: 'HEAD' },
-      3000
-    );
-    if (res.status > 0) return true;
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      return readNavigatorOnline();
-    }
-    return false;
-  }
+  const retryOutcome = await probeRealNetwork(6000);
+  if (retryOutcome === 'online') return true;
+  if (retryOutcome === 'offline') return false;
+  // Still inconclusive after retrying (e.g. a slow proxy that never fully
+  // times out nor answers "ok"): err on the side of "still connected".
+  // Declaring "offline" here, when the device may truly still have
+  // internet, would wrongly unlock the Modo Avião gate — exactly the
+  // false certainty this check must avoid.
   return readNavigatorOnline();
 }
 
