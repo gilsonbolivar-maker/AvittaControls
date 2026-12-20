@@ -1,3 +1,5 @@
+import {visibleFor} from './utils/googleAgenda'
+import {activeOwner,GoogleAgenda} from "./components/GoogleAgenda";
 import {Registration,type Profile} from './components/Access'
 import {importAgenda} from './utils/agenda'
 import {uid} from './utils/avittaStorage'
@@ -49,10 +51,12 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
+  const [owner,setOwner]=useState(activeOwner);
+  const visible=visibleFor(data.activities,owner);
   const hasExample = data.activities.some((a) => a.isExample);
   const focusActivity =
     focusActivityId
-      ? data.activities.find((a) => a.id === focusActivityId) ?? null
+      ? visible.find((a) => a.id === focusActivityId) ?? null
       : null;
 
   const updateActivity = useCallback((id: string, patch: Partial<Activity>) => {
@@ -154,15 +158,16 @@ export default function App() {
 
       <main className="relative z-10 mx-auto max-w-2xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8">
         {activeView==='hoje'&&<p className="mb-3 break-words text-sm text-ink-muted">Olá, {profile.name}!</p>}
+        <GoogleAgenda onOwner={setOwner} data={data} save={setData} active={!focusActivityId} online={connectivity.isOnline} settings={activeView==='ajustes'} hidden={activeView!=='hoje' && activeView!=='ajustes'}/>
         {activeView==='ajustes'&&<div className="card-3d p-5 mb-5 rounded-3xl space-y-3">
           <h2 className="text-lg font-bold">Seu acesso</h2>
           <p className="text-sm">{trialHours>0?'Teste grátis · '+trialHours+' h restantes':'Seu teste terminou. Acesso liberado durante a avaliação, sem cobrança.'}</p>
           <h2 className="text-lg font-bold">Sua agenda</h2>
-          <p className="text-sm text-ink-muted">Inclua de uma vez os próximos compromissos do arquivo .ics. Séries diárias e semanais entram pelos próximos 90 dias. Repetidos são ignorados. A importação não sincroniza alterações.</p>
+          <p className="text-sm text-ink-muted">Inclua de uma vez os próximos compromissos do arquivo .ics. Séries diárias e semanais entram pelos próximos 90 dias. Repetidos são ignorados. A importação por arquivo não sincroniza alterações.</p>
           <label className="action inline-block cursor-pointer">Importar agenda .ics<input className="sr-only" type="file" accept=".ics,text/calendar" onChange={async e=>{
             const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
             try{
-              const {added,repeated,unsupported}=importAgenda(await f.text(),data.activities)
+              const {added,repeated,unsupported}=importAgenda(await f.text(),visible)
               const next={...data,activities:[...added,...data.activities]}
               if(!saveAvittaData(next))throw Error('Espaço insuficiente. Nada foi importado.')
               setData(next);setNotice(added.length+' incluídos · '+repeated+' repetidos · '+unsupported+' incompatíveis.')
@@ -181,7 +186,7 @@ export default function App() {
 
         {activeView === 'hoje' && (
           <TodayView
-            activities={data.activities}
+            activities={visible}
             isOnline={connectivity.isOnline}
             isChecking={connectivity.isChecking}
             lastTransition={connectivity.lastTransition}
@@ -203,7 +208,7 @@ export default function App() {
         )}
 
         {activeView === 'historico' && (
-          <HistoryView activities={data.activities} />
+          <HistoryView activities={visible} />
         )}
 
         {activeView === 'ajustes' && (
@@ -268,7 +273,7 @@ export default function App() {
           confirmState?.kind === 'clear-example'
             ? 'Apagar a atividade de exemplo?'
             : confirmState?.kind === 'clear-all'
-              ? 'Apagar todos os registros?'
+              ? 'Apagar todos os registros deste navegador, inclusive de agendas desconectadas?'
               : 'Remover atividade?'
         }
         description={

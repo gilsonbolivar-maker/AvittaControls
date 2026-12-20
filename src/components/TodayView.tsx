@@ -47,7 +47,7 @@ export function TodayView({
   const todayKey = getDateKey();
   const streak = calculateStreak(activities, todayKey);
   const todayActivities = sortTodayActivities(
-    activities.filter((a) => a.date === todayKey)
+    activities.filter((a) => a.date === todayKey && !a.googleCancelled)
   );
 
   const openActivities = todayActivities.filter(

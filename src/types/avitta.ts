@@ -29,6 +29,9 @@ export interface Activity {
   isExample?: boolean;
   proofId?: string;
   importKey?: string;
+  googleOwner?: string;
+  googleId?: string;
+  googleCancelled?: boolean;
 }
 
 export interface AppSettings {
