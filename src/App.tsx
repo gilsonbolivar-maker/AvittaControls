@@ -134,7 +134,7 @@ export default function App() {
 
       {/* Calm minimal header */}
       <header className="relative z-10 border-b border-[#333333]/70 bg-[#161616]/68 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex min-h-14 flex-wrap gap-x-2 py-2 max-w-2xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <img
               src={`${import.meta.env.BASE_URL}icon.svg`}
@@ -146,8 +146,8 @@ export default function App() {
             <span className="font-display text-[19px] font-extrabold tracking-tight text-ink">
               AVITTA
             </span>
-            <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
-              v{__APP_VERSION__}
+            <span className="whitespace-nowrap rounded-full bg-accent-surface px-2 py-1 text-sm font-semibold text-accent">
+              Versão {__APP_VERSION__}
             </span>
           </div>
           <span className="text-[13px] font-medium text-ink-muted">
