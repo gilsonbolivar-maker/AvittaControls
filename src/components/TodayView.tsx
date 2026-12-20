@@ -1,3 +1,4 @@
+import {Week} from './Week'
 import {
   CheckCircle2,
   Clock,
@@ -22,6 +23,7 @@ import {
 } from '../utils/avittaRules';
 
 interface TodayViewProps {
+  date:string; select:(date:string)=>void;
   activities: Activity[];
   isOnline: boolean;
   isChecking: boolean;
@@ -34,7 +36,7 @@ interface TodayViewProps {
 }
 
 export function TodayView({
-  activities,
+  date,select,activities,
   isOnline,
   isChecking,
   lastTransition,
@@ -47,36 +49,36 @@ export function TodayView({
   const todayKey = getDateKey();
   const streak = calculateStreak(activities, todayKey);
   const todayActivities = sortTodayActivities(
-    activities.filter((a) => a.date === todayKey && !a.googleCancelled)
+    activities.filter((a) => a.date === date && !a.googleCancelled)
   );
 
   const openActivities = todayActivities.filter(
     (a) => a.status === 'planejada' || a.status === 'em_foco'
   );
   const doneToday = todayActivities.filter(
-    (a) => a.status === 'cumprida' || a.status === 'desistida'
+    (a) => a.status === 'cumprida'
   );
 
   const featured = openActivities[0] ?? null;
   const upcoming = openActivities.slice(1);
 
   return (
-    <section aria-labelledby="hoje-heading" className="space-y-7">
+    <section aria-labelledby="hoje-heading" className="space-y-4">
       {/* Warm header with visible streak */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[14px] font-medium text-accent">
-            {formatDateFriendly(todayKey, todayKey)}
+            {formatDateFriendly(date, todayKey)}
           </p>
           <h1
             id="hoje-heading"
             className="mt-1 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-ink"
           >
-            Hoje
+            {date===todayKey?'Hoje':'Agenda'}
           </h1>
         </div>
 
-        <div className="card-3d flex items-center gap-2.5 rounded-2xl border border-white/10 bg-surface px-4 py-2.5">
+        <div className="card-3d flex items-center gap-2.5 rounded-2xl border border-white/10 bg-surface px-3 py-2">
           <Flame className="h-5 w-5 text-[#D7FF3F]" aria-hidden="true" />
           <div>
             <p className="font-mono text-xl font-bold leading-none tabular-nums text-ink">
@@ -89,6 +91,7 @@ export function TodayView({
         </div>
       </div>
 
+      <Week activities={activities} date={date} select={select}/>
       {/* Gentle offline notice when outside Focus, OR clear confirmation once Airplane Mode turns OFF */}
       {!isOnline ? (
         <div
@@ -99,7 +102,7 @@ export function TodayView({
             <Plane className="mt-0.5 h-5 w-5 shrink-0 text-[#D7FF3F]" />
             <p className="text-[14px] leading-relaxed text-[#f5f2ea]">
               Seu aparelho está <strong>sem conexão</strong>.
-              Se ativou o Modo Avião, lembre-se de desativá-lo depois.
+              Se ativou o Modo Avião, lembre-se de desativá-lo após o Foco Offline.
             </p>
           </div>
           <button
@@ -151,7 +154,7 @@ export function TodayView({
           </div>
 
           <h2 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold leading-snug text-ink">
-            {featured.title}
+            {featured.title} <small className="text-accent text-xs">{featured.online?'Online':'Offline'}</small>
           </h2>
 
           <div className="mt-5 space-y-3 border-t border-line pt-4 text-[15px]">
@@ -197,12 +200,12 @@ export function TodayView({
               className="btn-3d inline-flex min-h-[56px] flex-1 items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 text-[17px] font-bold text-accent-ink hover:bg-accent-hover"
             >
               <Play className="h-5 w-5 fill-current" />
-              {featured.elapsedSeconds > 0 ? 'Continuar no Foco' : 'Entrar no Foco'}
+              {featured.elapsedSeconds > 0 ? 'Retomar' : 'Entrar no Foco'}
             </button>
             <button
               type="button"
               onClick={() => onDeleteActivity(featured)}
-              aria-label={`Remover ${featured.title}`}
+              aria-label={`Remover ${featured.title} <small className="text-accent text-xs">{featured.online?'Online':'Offline'}</small>`}
               className="btn-3d-soft inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-line-strong bg-surface-raised px-4 text-[14px] font-medium text-ink-muted hover:text-ink sm:w-[56px] sm:px-0"
             >
               <Trash2 className="h-4 w-4" />
@@ -268,7 +271,7 @@ export function TodayView({
                     className="btn-3d-soft inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent/15 px-5 text-[15px] font-semibold text-accent-soft hover:bg-accent hover:text-accent-ink whitespace-nowrap sm:flex-none"
                   >
                     <Play className="h-4 w-4 fill-current" />
-                    Focar
+                    {act.elapsedSeconds ? "Retomar" : "Focar"}
                   </button>
                   <button
                     type="button"
@@ -289,7 +292,7 @@ export function TodayView({
       {doneToday.length > 0 && (
         <div className="space-y-3 pt-2">
           <h2 className="font-display text-lg font-bold text-ink-secondary">
-            Já vividas hoje
+            Concluídas neste dia
           </h2>
           <ul className="space-y-2">
             {doneToday.map((act) => (

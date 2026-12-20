@@ -35,6 +35,7 @@ interface FocusScreenProps {
   onRecheckConnectivity: () => Promise<boolean>;
   onProgress: (patch: Partial<Activity>) => void;
   onFinishCompleted: (elapsed: number, proofId:string) => boolean;
+  onPause:(seconds:number,milestones:MilestoneKey[])=>void;
   onInterrupt: (seconds:number, reason:string) => void;
   onFinishAbandoned: (
     elapsedSeconds: number,
@@ -53,7 +54,7 @@ export function FocusScreen({
   soundEnabled,
   onRecheckConnectivity,
   onProgress,
-  onFinishCompleted, onInterrupt,
+  onFinishCompleted, onInterrupt, onPause,
   onFinishAbandoned,
   onCloseAfterFinish,
 }: FocusScreenProps) {
@@ -94,20 +95,25 @@ export function FocusScreen({
   const remainingSeconds = Math.max(0, targetSeconds - elapsedSeconds);
   const hasStarted = elapsedSeconds > 0;
 
-  // Conta apenas durante uma sessão offline.
-  useEffect(() => {
-    if (mode !== 'foco' || isOnline) return;
-    const id = window.setInterval(() => {
-      if(!navigator.onLine) setElapsedSeconds(prev => Math.min(targetSeconds,prev+1));
-    },1000);
-
-
-    return () => window.clearInterval(id);
-  }, [mode, isOnline]);
+  const offlineOnly=!activity.online
+  const locked=offlineOnly&&isOnline
+  useEffect(()=>{
+    if(mode!=='foco'||locked)return
+    const initial=elapsedSeconds
+    const started=Date.now()
+    const tick=()=>{
+      if(offlineOnly&&navigator.onLine)return
+      const time=initial+Math.floor((Date.now()-started)/1000)
+      setElapsedSeconds(previous=>Math.min(targetSeconds,Math.max(previous,time)))
+    }
+    const timer=setInterval(tick,1000)
+    document.addEventListener('visibilitychange',tick)
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)}
+  },[mode,locked,offlineOnly,targetSeconds])
 
   // Persist progress periodically and check 25/50/75/100 milestones
   useEffect(() => {
-    if (mode !== 'foco') return;
+    if (mode !== 'foco'||locked) return;
     const nextMilestone = detectNewMilestone(Math.min(99,percent), milestonesShown);
     if (nextMilestone) {
       const updatedMilestones = [...milestonesShown, nextMilestone];
@@ -197,7 +203,7 @@ export function FocusScreen({
   useEffect(() => {
     const prev = prevOnlineRef.current;
     prevOnlineRef.current = isOnline;
-    if(mode !== 'concluida' && !prev && isOnline && elapsedSeconds>0 && !ended.current){
+    if(offlineOnly && mode !== 'concluida' && !prev && isOnline && elapsedSeconds>0 && !ended.current){
       ended.current=true;
       onInterrupt(elapsedSeconds,'A conexão voltou. A sessão foi interrompida. Você pode recomeçar quando quiser.');
     }
@@ -207,7 +213,7 @@ export function FocusScreen({
   const [failure,setFailure]=useState('');
   const [photo,setPhoto]=useState<File|null>(null);
   useEffect(()=>{
-    if(mode==='concluida')return;
+    if(!offlineOnly||mode==='concluida')return;
     const interrupt=()=>{
       if(!ended.current && elapsedSeconds>0){
         ended.current=true;
@@ -245,23 +251,23 @@ export function FocusScreen({
       );
     } else if (!expectOffline && !nowOnline) {
       setCheckFeedback(
-        'O aparelho ainda está sem conexão. Aguarde alguns segundos após desligar o Modo Avião e tente novamente.'
+        'O aparelho ainda está sem conexão. Após concluir, desligue o Modo Avião se quiser se reconectar.'
       );
     }
   };
 
   const handleComplete=async()=>{
-    if (!photo || busy || ended.current || elapsedSeconds<targetSeconds || navigator.onLine) return;
+    if (!photo || busy || ended.current || elapsedSeconds<targetSeconds || (offlineOnly&&navigator.onLine)) return;
     const key=uid('proof');
     setBusy(true);
     try{
       await savePhoto(key,photo);
-      if(ended.current || navigator.onLine || !onFinishCompleted(elapsedSeconds,key)){
+      if(ended.current || (offlineOnly&&navigator.onLine) || !onFinishCompleted(elapsedSeconds,key)){
         await deletePhoto(key); throw Error();
       }
       ended.current=true;
       setCompletionQuote(pickMilestoneMessage(100,activity.purpose));
-      setFinishedOffline(true); setCheckFeedback(null); setMode('concluida');
+      setFinishedOffline(offlineOnly); setCheckFeedback(null); setMode('concluida');
     }catch(error){setFailure('A foto não foi salva. Confira o espaço disponível e tente novamente.')}
     finally{setBusy(false)}
   };
@@ -271,7 +277,7 @@ export function FocusScreen({
       <p className="text-accent font-bold">AVITTA · Tempo alcançado</p>
       <h1 className="font-display text-3xl font-extrabold">Registre o que você fez</h1>
       <p className="break-words">{activity.title}</p>
-      <p className="text-ink-muted">A foto fica neste aparelho. Continue sem internet até salvar. Se sair sem comprovar, o tempo volta a zero e a atividade fica pendente.</p>
+      <p className="text-ink-muted">A foto fica neste aparelho. {offlineOnly?'Continue sem internet até salvar.':''} Se sair sem comprovar, o tempo volta a zero e a atividade fica pendente.</p>
       <label className="entry block text-center cursor-pointer">{photo?'Trocar foto':'Tirar foto'}
       <input className="sr-only" disabled={busy} type="file" accept="image/*" capture="environment" onChange={e=>{setPhoto(e.target.files?.[0]??null);setFailure('')}}/></label>
       {photo && <p>Foto selecionada</p>}
@@ -322,7 +328,7 @@ export function FocusScreen({
             {completionQuote}
           </p>
 
-          {!isOnline ? (
+          {offlineOnly && !isOnline ? (
             <div className="card-3d-warm mt-6 rounded-2xl border border-white/10 bg-[#1e1e1e]/94 p-4 text-[14px] leading-relaxed text-[#f5f2ea]">
               <p className="font-semibold text-[#D7FF3F]">
                 Aparelho ainda sem conexão
@@ -363,7 +369,7 @@ export function FocusScreen({
             onClick={onCloseAfterFinish}
             className="btn-3d mt-7 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-accent px-6 text-[17px] font-bold text-accent-ink hover:bg-accent-hover"
           >
-            Voltar para Hoje
+            Voltar à agenda
           </button>
 
 
@@ -395,7 +401,7 @@ export function FocusScreen({
             Tudo bem parar agora
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">
-            Sem culpa, sem cobrança. Você esteve aqui por{' '}
+            Ao desistir, o tempo volta a zero. Você esteve aqui por{' '}
             <span className="font-mono tabular-nums text-accent-soft">
               {formatClock(elapsedSeconds)}
             </span>{' '}
@@ -513,10 +519,11 @@ export function FocusScreen({
       role="dialog"
       aria-modal="true"
       aria-label={`Foco: ${activity.title}`}
-      data-locked={isOnline ? 'true' : 'false'}
+      data-locked={locked ? 'true' : 'false'}
     >
       {/* Gentle floating milestone encouragement (25%, 50%, 75%, 100%) */}
-      <div className="mx-auto w-full max-w-xl min-h-[76px]">
+      <div className="mx-auto w-full max-w-xl shrink-0">
+        <p className="text-center text-sm font-bold text-accent mb-2">Foco {offlineOnly?'Offline':'Online'}</p>
         {activeToast && (
           <div
             role="status"
@@ -544,7 +551,7 @@ export function FocusScreen({
       </div>
 
       {/* Essential center only: Name, Purpose, Timer, Progress bar, Finish criterion */}
-      <div className="mx-auto my-6 flex w-full max-w-xl flex-col items-center text-center">
+      <div className="mx-auto my-4 shrink-0 flex w-full max-w-xl flex-col items-center text-center">
         <h1 className="font-display text-3xl sm:text-4xl font-extrabold leading-tight text-ink">
           {activity.title}
         </h1>
@@ -558,7 +565,7 @@ export function FocusScreen({
           <p
             aria-label="Cronômetro"
             className={`font-mono text-6xl sm:text-7xl font-bold tracking-tight tabular-nums ${
-              isOnline ? 'text-ink-subtle' : 'text-accent-soft'
+              locked ? 'text-ink-subtle' : 'text-accent-soft'
             }`}
           >
             {formatClock(elapsedSeconds)}
@@ -599,7 +606,7 @@ export function FocusScreen({
         </div>
 
         {/* Airplane Mode LOCK gate — blocks starting or continuing while online */}
-        {isOnline && (
+        {locked && (
           <div
             role="alert"
             className="card-3d-warm mt-7 w-full rounded-2xl border border-white/10 bg-[#1e1e1e]/94 p-5 text-left"
@@ -612,7 +619,7 @@ export function FocusScreen({
                 <p className="text-[16px] font-bold text-[#D7FF3F]">
                   {hasStarted
                     ? 'Atividade pausada — ative o Modo Avião para continuar'
-                    : 'Ative o Modo Avião para começar'}
+                    : 'Ligue o Modo Avião para começar'}
                 </p>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-[#f5f2ea]">
                   {AIRPLANE_STEP_BY_STEP}
@@ -652,7 +659,7 @@ export function FocusScreen({
       </div>
 
       {/* Discreet footer controls: Emergência, Concluir (when < 100% & offline), Desistir */}
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-3 pb-safe">
+      <div className="mx-auto flex w-full shrink-0 max-w-xl flex-col gap-3 pb-safe">
 
 
 
@@ -662,6 +669,11 @@ export function FocusScreen({
 
 
 
+        <button type="button" className="btn-3d-soft p-3 rounded-2xl text-accent mt-4" onClick={()=>{
+          if(ended.current)return
+          ended.current=true
+          onPause(elapsedSeconds,milestonesShown)
+        }}>{elapsedSeconds?'Pausar e continuar depois':'Voltar à agenda'}</button>
         <div className="flex items-center justify-center gap-6">
           <button
             type="button"

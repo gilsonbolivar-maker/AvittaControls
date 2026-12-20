@@ -87,7 +87,7 @@ export function SettingsView({
               </h2>
               <p className="mt-1 text-[14px] leading-relaxed text-ink-muted">
                 {isOnline
-                  ? 'Modo Avião desligado ou Wi-Fi conectado. Ao entrar no Foco, ative o Modo Avião (e desligue o Wi-Fi se continuar ligado).'
+                  ? 'Modo Avião desligado ou Wi-Fi conectado. Para iniciar o Foco Offline, ative o Modo Avião (e desligue o Wi-Fi se continuar ligado).'
                   : 'Aparelho offline — ideal para focar. Fora do Foco, desative o Modo Avião quando quiser voltar a receber ligações e mensagens.'}
               </p>
             </div>

@@ -5,14 +5,18 @@ import { canStartActivity, getDateKey } from '../utils/avittaRules';
 import { uid } from '../utils/avittaStorage';
 
 interface DefineViewProps {
+  initialDate:string;
   onCreateAndFocus: (activity: Activity) => void;
   onCreateAndSave: (activity: Activity) => void;
 }
 
 export function DefineView({
+  initialDate,
   onCreateAndFocus,
   onCreateAndSave,
 }: DefineViewProps) {
+  const [date,setDate]=useState(initialDate)
+  const [online,setOnline]=useState(false)
   const [title, setTitle] = useState('');
   const [purpose, setPurpose] = useState('');
   const [finishCriteria, setFinishCriteria] = useState('');
@@ -46,7 +50,7 @@ export function DefineView({
     finishCriteria: finishCriteria.trim(),
     durationMinutes: Math.max(1, Math.min(360, Math.round(effectiveDuration))),
     scheduledTime: scheduledTime || undefined,
-    date: getDateKey(),
+    date,online,
     status: 'planejada',
     elapsedSeconds: 0,
     reachedPercent: 0,
@@ -67,14 +71,14 @@ export function DefineView({
 
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValid) return;
+    if (!isValid || !date || date<getDateKey()) return;
     const act = buildActivity();
     resetForm();
-    onCreateAndFocus(act);
+    if(date===getDateKey())onCreateAndFocus(act);else onCreateAndSave(act);
   };
 
   const handleSave = () => {
-    if (!isValid) return;
+    if (!isValid || !date || date<getDateKey()) return;
     const act = buildActivity();
     resetForm();
     onCreateAndSave(act);
@@ -232,6 +236,12 @@ export function DefineView({
           </div>
         </div>
 
+        <fieldset className="card-3d p-5 rounded-2xl space-y-3">
+          <label className="block">Dia da atividade<input type="date" className="entry" value={date} required min={getDateKey()} onChange={e=>setDate(e.target.value)}/></label>
+          <p>Vai precisar de internet?</p>
+          <div className="grid grid-cols-2 gap-2">{[false,true].map(value=><button key={String(value)} type="button" aria-pressed={online===value} className="mode14" onClick={()=>setOnline(value)}>{value?'Sim, Online':'Não, Offline'}</button>)}</div>
+          <p className="text-sm text-ink-muted">{online?'Pode usar a internet. Mantenha o AVITTA aberto e volte para salvar a foto.':'Ligue o Modo Avião e desligue o Wi-Fi antes de começar. Se a conexão voltar, o tempo será zerado.'}</p>
+        </fieldset>
         {/* Gentle helper showing what is missing when locked */}
         {!isValid && (
           <p className="card-3d-inset flex items-center gap-2 rounded-2xl border border-line bg-inset px-4 py-3 text-[14px] text-ink-secondary">
@@ -245,8 +255,8 @@ export function DefineView({
 
         <div className="flex flex-col gap-3">
           <button
-            type="submit"
-            disabled={!isValid}
+            type="submit" hidden={date!==getDateKey()}
+            disabled={!isValid||!date||date<getDateKey()}
             className="btn-3d inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 text-[17px] font-bold text-accent-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-ink-muted"
           >
             <Play className="h-5 w-5 fill-current" />
@@ -255,12 +265,12 @@ export function DefineView({
 
           <button
             type="button"
-            disabled={!isValid}
+            disabled={!isValid||!date||date<getDateKey()}
             onClick={handleSave}
             className="btn-3d-soft inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-line-strong bg-surface px-6 text-[15px] font-semibold text-ink-secondary hover:bg-surface-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
           >
             <CalendarPlus className="h-4 w-4" />
-            Salvar em Hoje para depois
+            Salvar na agenda
           </button>
         </div>
       </form>

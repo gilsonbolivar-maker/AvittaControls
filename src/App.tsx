@@ -1,3 +1,6 @@
+import {Alerts} from './components/Alerts'
+import {Discipline,Evolution} from './components/Week'
+import {getDateKey} from './utils/avittaRules'
 import {visibleFor} from './utils/googleAgenda'
 import {activeOwner,GoogleAgenda} from "./components/GoogleAgenda";
 import {Registration,type Profile} from './components/Access'
@@ -31,6 +34,17 @@ export default function App() {
       [{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]},
        {...a,id:uid(),status:'interrompida',finishedAt:new Date().toISOString()}]:[a])}
   });
+  const [selected,setSelected]=useState('')
+  const day=selected||getDateKey()
+  function navigate(view:AppView){
+    if(view==='hoje')setSelected('')
+    setActiveView(view)
+    window.scrollTo(0,0)
+  }
+  function showDay(date:string){
+    navigate('hoje')
+    setSelected(date===getDateKey()?'':date)
+  }
   const [notice,setNotice]=useState('')
   const [now,setNow]=useState(Date.now)
   useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(id)},[])
@@ -81,8 +95,8 @@ export default function App() {
       ...prev,
       activities: [activity, ...prev.activities],
     }));
-    setActiveView('hoje');
-    setToast('Atividade salva em Hoje.');
+    showDay(activity.date);
+    setToast('Atividade salva.');
   }, []);
 
   const handleUpdateSettings = useCallback((partial: Partial<AppSettings>) => {
@@ -133,7 +147,7 @@ export default function App() {
       />
 
       {/* Calm minimal header */}
-      <header className="relative z-10 border-b border-[#333333]/70 bg-[#161616]/68 backdrop-blur-sm">
+      <header className="relative z-40 border-b border-[#333333]/70 bg-[#161616]/68 backdrop-blur-sm">
         <div className="mx-auto flex min-h-14 flex-wrap gap-x-2 py-2 max-w-2xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <img
@@ -150,9 +164,10 @@ export default function App() {
               Versão {__APP_VERSION__}
             </span>
           </div>
-          <span className="text-[13px] font-medium text-ink-muted">
+          <span className="hidden md:block text-[13px] font-medium text-ink-muted">
             Sua decisão. Sua ação.
           </span>
+          <Alerts activities={visible} focus={!!focusActivityId} go={showDay}/>
         </div>
       </header>
 
@@ -186,7 +201,7 @@ export default function App() {
         )}
 
         {activeView === 'hoje' && (
-          <TodayView
+          <TodayView date={day} select={showDay}
             activities={visible}
             isOnline={connectivity.isOnline}
             isChecking={connectivity.isChecking}
@@ -194,7 +209,7 @@ export default function App() {
             onClearTransition={connectivity.clearTransition}
             onRecheckConnectivity={connectivity.recheck}
             onEnterFocus={(act) => setFocusActivityId(act.id)}
-            onDefineNew={() => setActiveView('definir')}
+            onDefineNew={() => navigate('definir')}
             onDeleteActivity={(act) =>
               setConfirmState({ kind: 'delete', activity: act })
             }
@@ -202,12 +217,14 @@ export default function App() {
         )}
 
         {activeView === 'definir' && (
-          <DefineView
+          <DefineView initialDate={day<getDateKey()?getDateKey():day}
             onCreateAndFocus={handleCreateAndFocus}
             onCreateAndSave={handleCreateAndSave}
           />
         )}
 
+        {activeView==='disciplina'&&<Discipline change={a=>updateActivity(a.id,{online:!a.online})} activities={visible} start={a=>setFocusActivityId(a.id)} create={()=>navigate('definir')}/>}
+        {activeView==='evolucao'&&<Evolution activities={visible}/>}
         {activeView === 'historico' && (
           <HistoryView activities={visible} />
         )}
@@ -229,7 +246,7 @@ export default function App() {
       </main>
 
       {/* Bottom navigation bar (mobile-first and desktop centered) */}
-      <BottomNav activeView={activeView} onSelect={setActiveView} />
+      <BottomNav activeView={activeView} onSelect={navigate} />
 
       {/* Full-screen distraction-free Focus screen */}
       {focusActivity && (
@@ -240,29 +257,29 @@ export default function App() {
           soundEnabled={data.settings.soundEnabled}
           onRecheckConnectivity={connectivity.recheck}
           onProgress={(patch) => updateActivity(focusActivity.id, patch)}
+          onPause={(elapsed,milestones)=>{
+            updateActivity(focusActivity.id,{status:'planejada',elapsedSeconds:elapsed,reachedPercent:Math.floor(elapsed*100/(focusActivity.durationMinutes*60)),milestonesShown:milestones})
+            setFocusActivityId(null);showDay(focusActivity.date);setToast('Tempo salvo. Retome quando quiser.')
+          }}
           onInterrupt={(elapsed,reason)=>{
             const attempt:Activity={...focusActivity,id:uid(),status:'interrompida',finishedAt:new Date().toISOString(),elapsedSeconds:elapsed,reachedPercent:Math.min(99,Math.floor(elapsed*100/(focusActivity.durationMinutes*60)))}
             setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]})]}))
-            setFocusActivityId(null);setActiveView('hoje');setToast(reason)
+            setFocusActivityId(null);showDay(focusActivity.date);setToast(reason)
           }}
           onFinishCompleted={(elapsedSeconds,proofId) => {
-            if(!proofId || navigator.onLine || elapsedSeconds<focusActivity.durationMinutes*60)return false
+            if(!proofId || (!focusActivity.online && navigator.onLine) || elapsedSeconds<focusActivity.durationMinutes*60)return false
             const next={...data,activities:data.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'cumprida',elapsedSeconds,proofId,reachedPercent:100,milestonesShown:[25,50,75,100],finishedAt:new Date().toISOString()})}
             if(!saveAvittaData(next)) return false
             setData(next);return true
           }}
-          onFinishAbandoned={(elapsedSeconds, reachedPercent, feelingNote) =>
-            updateActivity(focusActivity.id, {
-              status: 'desistida',
-              elapsedSeconds,
-              reachedPercent,
-              feelingNote: feelingNote || undefined,
-              finishedAt: new Date().toISOString(),
-            })
-          }
+          onFinishAbandoned={(elapsedSeconds,reachedPercent,feelingNote)=>{
+            const attempt:Activity={...focusActivity,id:uid(),status:'desistida',elapsedSeconds,reachedPercent,feelingNote,finishedAt:new Date().toISOString()}
+            setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]})]}))
+            setToast('Atividade pendente. Você pode recomeçar do início.')
+          }}
           onCloseAfterFinish={() => {
             setFocusActivityId(null);
-            setActiveView('hoje');
+            showDay(focusActivity.date);
           }}
         />
       )}

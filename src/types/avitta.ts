@@ -16,6 +16,7 @@ export interface Activity {
   purpose: string; // Qual o propósito
   finishCriteria: string; // Como desejo finalizar
   durationMinutes: number; // Duração definida (minutos)
+  online?: boolean;
   scheduledTime?: string; // HH:mm (opcional)
   date: string; // YYYY-MM-DD
   status: ActivityStatus;
@@ -43,7 +44,7 @@ export interface AppData {
   settings: AppSettings;
 }
 
-export type AppView = 'hoje' | 'definir' | 'historico' | 'ajustes';
+export type AppView = 'disciplina' | 'evolucao' | 'hoje' | 'definir' | 'historico' | 'ajustes';
 
 export const DURATION_PRESETS = [15, 25, 40, 60] as const;
 
