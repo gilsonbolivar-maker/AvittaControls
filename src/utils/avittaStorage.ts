@@ -59,11 +59,12 @@ export function loadAvittaData(): AppData {
   }
 }
 
-export function saveAvittaData(data: AppData): void {
+export function saveAvittaData(data: AppData): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
   } catch {
-    // Armazenamento local indisponível
+    return false;
   }
 }
 

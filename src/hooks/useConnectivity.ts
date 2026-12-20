@@ -69,7 +69,7 @@ async function probeRealNetwork(timeoutMs = 3500): Promise<ProbeOutcome> {
 
   try {
     const res = await fetchWithTimeout(
-      `/ping.txt?t=${nonce}`,
+      `${import.meta.env.BASE_URL}ping.txt?t=${nonce}`,
       { method: 'GET' },
       timeoutMs
     );

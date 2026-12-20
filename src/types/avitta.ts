@@ -1,4 +1,4 @@
-export type ActivityStatus = 'planejada' | 'em_foco' | 'cumprida' | 'desistida';
+export type ActivityStatus = 'planejada' | 'em_foco' | 'cumprida' | "desistida" | "interrompida";
 
 export type MilestoneKey = 25 | 50 | 75 | 100;
 
@@ -27,6 +27,8 @@ export interface Activity {
   createdAt: string;
   finishedAt?: string;
   isExample?: boolean;
+  proofId?: string;
+  importKey?: string;
 }
 
 export interface AppSettings {

@@ -44,7 +44,7 @@ export function SettingsView({
     setCheckMsg(
       online
         ? 'Internet ativa neste aparelho (Modo Avião desligado ou Wi-Fi ligado).'
-        : 'Sem conexão com a internet agora (aparelho offline / Modo Avião ativo).'
+        : 'Sem conexão detectada.'
     );
   };
 
@@ -63,7 +63,7 @@ export function SettingsView({
       </div>
 
       {/* Airplane Mode status */}
-      <div className="card-3d rounded-3xl border border-white/70 bg-surface p-5">
+      <div className="card-3d rounded-3xl border border-white/10 bg-surface p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3.5">
             <div
@@ -130,13 +130,13 @@ export function SettingsView({
             onChange={(e) =>
               onUpdateSettings({ soundEnabled: e.target.checked })
             }
-            className="h-6 w-6 accent-[#366881]"
+            className="h-6 w-6 accent-[#D7FF3F]"
           />
         </label>
       </div>
 
       {/* PWA Install */}
-      {!isInstalled && (isInstallable || isIOS) && (
+      {!isInstalled && (
         <div className="card-3d rounded-3xl border border-line bg-surface p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
@@ -161,10 +161,10 @@ export function SettingsView({
             ) : (
               <button
                 type="button"
-                onClick={() => setShowIOSGuide(true)}
+                onClick={() => isIOS ? setShowIOSGuide(true) : window.alert("No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial.")}
                 className="btn-3d-soft min-h-[48px] shrink-0 rounded-xl border border-accent/45 bg-accent-surface px-5 text-[15px] font-semibold text-accent-soft whitespace-nowrap"
               >
-                Como instalar no iPhone
+                Como instalar
               </button>
             )}
           </div>
@@ -178,7 +178,7 @@ export function SettingsView({
             Seus dados neste aparelho
           </h2>
           <p className="mt-1 text-[14px] text-ink-muted">
-            Tudo fica salvo localmente, sem cadastro e sem enviar nada para fora.
+            Perfil e comprovantes ficam apenas neste navegador. Apagar os registros mantém seu perfil.
           </p>
         </div>
 
@@ -211,9 +211,9 @@ export function SettingsView({
 
       {/* Credits section */}
       <div className="card-3d rounded-3xl border border-line bg-surface p-5">
-        <h2 className="text-[16px] font-bold text-ink">Créditos</h2>
+        <h2 className="text-[16px] font-bold text-ink">Sobre o AVITTA</h2>
         <p className="mt-1 text-[14px] text-ink-muted">
-          Desenvolvido por
+          Uma criação de Ana Viana
         </p>
         <div className="mt-3">
           <BrandPill />
@@ -225,7 +225,7 @@ export function SettingsView({
 
       {showIOSGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1D14]/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="Como instalar no iPhone"

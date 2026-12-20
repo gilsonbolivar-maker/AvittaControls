@@ -32,7 +32,7 @@ export const MILESTONE_MESSAGES: Record<MilestoneKey, string[]> = {
 };
 
 export const AIRPLANE_STEP_BY_STEP =
-  'Deslize a tela de cima para baixo e toque no ícone do avião.';
+  'Ative o Modo Avião nos controles do celular e desligue o Wi-Fi. Se a conexão voltar, será preciso recomeçar.';
 
 export const EMERGENCY_TIMEOUT_MESSAGE =
   'Seu tempo de emergência terminou. Quando estiver pronto, ative o Modo Avião e continue de onde parou.';

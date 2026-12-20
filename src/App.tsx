@@ -1,3 +1,7 @@
+import {Registration,type Profile} from './components/Access'
+import {importAgenda} from './utils/agenda'
+import {uid} from './utils/avittaStorage'
+import {clearPhotos,deletePhoto} from './utils/proof'
 import { useCallback, useEffect, useState } from 'react';
 import type { Activity, AppData, AppSettings, AppView } from './types/avitta';
 import { stripExampleActivities } from './utils/avittaRules';
@@ -18,7 +22,16 @@ type ConfirmState =
   | { kind: 'delete'; activity: Activity };
 
 export default function App() {
-  const [data, setData] = useState<AppData>(() => loadAvittaData());
+  const [profile,setProfile]=useState<Profile|null>(()=>JSON.parse(localStorage.getItem('avitta-profile')||'null'))
+  const [data, setData] = useState<AppData>(() => {
+    const saved=loadAvittaData();
+    return {...saved,activities:saved.activities.flatMap((a):Activity[]=>a.status==='em_foco'?
+      [{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]},
+       {...a,id:uid(),status:'interrompida',finishedAt:new Date().toISOString()}]:[a])}
+  });
+  const [notice,setNotice]=useState('')
+  const [now,setNow]=useState(Date.now)
+  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(id)},[])
   const [activeView, setActiveView] = useState<AppView>('hoje');
   const [focusActivityId, setFocusActivityId] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
@@ -27,7 +40,7 @@ export default function App() {
   const connectivity = useConnectivity();
 
   useEffect(() => {
-    saveAvittaData(data);
+    if(!saveAvittaData(data))setNotice('Sem espaço para salvar. Seus últimos registros podem não persistir.');
   }, [data]);
 
   useEffect(() => {
@@ -78,18 +91,21 @@ export default function App() {
   const handleConfirm = useCallback(() => {
     if (!confirmState) return;
     if (confirmState.kind === 'clear-example') {
+      data.activities.filter(a=>a.isExample && a.proofId).forEach(a=>void deletePhoto(a.proofId!));
       setData((prev) => ({
         ...prev,
         activities: stripExampleActivities(prev.activities),
       }));
       setToast('Exemplo removido. Bom recomeço.');
     } else if (confirmState.kind === 'clear-all') {
+      void clearPhotos().catch(()=>setNotice('Não foi possível apagar as fotos.'));
       setData((prev) => ({
         ...prev,
         activities: [],
       }));
       setToast('Todos os registros foram apagados.');
     } else if (confirmState.kind === 'delete') {
+      if(confirmState.activity.proofId) void deletePhoto(confirmState.activity.proofId);
       setData((prev) => ({
         ...prev,
         activities: prev.activities.filter(
@@ -99,7 +115,10 @@ export default function App() {
       setToast('Atividade removida.');
     }
     setConfirmState(null);
-  }, [confirmState]);
+  }, [confirmState,data]);
+  if(!profile)return <Registration onSave={setProfile}/>;
+  const trialHours=Math.ceil((profile.started+48*3600000-now)/3600000)
+
 
   return (
     <div className="relative min-h-screen text-ink">
@@ -110,7 +129,7 @@ export default function App() {
       />
 
       {/* Calm minimal header */}
-      <header className="relative z-10 border-b border-[#CBCCC7]/70 bg-[#F6F6F3]/68 backdrop-blur-sm">
+      <header className="relative z-10 border-b border-[#333333]/70 bg-[#161616]/68 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <img
@@ -121,7 +140,7 @@ export default function App() {
               className="h-7 w-7 rounded-lg"
             />
             <span className="font-display text-[19px] font-extrabold tracking-tight text-ink">
-              AvittaControl
+              AVITTA
             </span>
             <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
               v{__APP_VERSION__}
@@ -134,6 +153,23 @@ export default function App() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-2xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8">
+        {activeView==='hoje'&&<p className="mb-3 break-words text-sm text-ink-muted">Olá, {profile.name}!</p>}
+        {activeView==='ajustes'&&<div className="card-3d p-5 mb-5 rounded-3xl space-y-3">
+          <h2 className="text-lg font-bold">Seu acesso</h2>
+          <p className="text-sm">{trialHours>0?'Teste grátis · '+trialHours+' h restantes':'Seu teste terminou. Acesso liberado durante a avaliação, sem cobrança.'}</p>
+          <h2 className="text-lg font-bold">Sua agenda</h2>
+          <p className="text-sm text-ink-muted">Inclua de uma vez os próximos compromissos do arquivo .ics. Séries diárias e semanais entram pelos próximos 90 dias. Repetidos são ignorados. A importação não sincroniza alterações.</p>
+          <label className="action inline-block cursor-pointer">Importar agenda .ics<input className="sr-only" type="file" accept=".ics,text/calendar" onChange={async e=>{
+            const f=e.target.files?.[0]; e.target.value=''; if(!f)return;
+            try{
+              const {added,repeated,unsupported}=importAgenda(await f.text(),data.activities)
+              const next={...data,activities:[...added,...data.activities]}
+              if(!saveAvittaData(next))throw Error('Espaço insuficiente. Nada foi importado.')
+              setData(next);setNotice(added.length+' incluídos · '+repeated+' repetidos · '+unsupported+' incompatíveis.')
+            }catch(err){setNotice(err instanceof Error?err.message:'Não foi possível importar.')}
+          }}/></label>
+        </div>}
+        {notice&&<button role="status" className="mb-4 text-left text-accent" onClick={()=>setNotice('')}>{notice} ×</button>}
         {toast && (
           <div
             role="status"
@@ -198,14 +234,17 @@ export default function App() {
           soundEnabled={data.settings.soundEnabled}
           onRecheckConnectivity={connectivity.recheck}
           onProgress={(patch) => updateActivity(focusActivity.id, patch)}
-          onFinishCompleted={(elapsedSeconds, reachedPercent) =>
-            updateActivity(focusActivity.id, {
-              status: 'cumprida',
-              elapsedSeconds,
-              reachedPercent,
-              finishedAt: new Date().toISOString(),
-            })
-          }
+          onInterrupt={(elapsed,reason)=>{
+            const attempt:Activity={...focusActivity,id:uid(),status:'interrompida',finishedAt:new Date().toISOString(),elapsedSeconds:elapsed,reachedPercent:Math.min(99,Math.floor(elapsed*100/(focusActivity.durationMinutes*60)))}
+            setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]})]}))
+            setFocusActivityId(null);setActiveView('hoje');setToast(reason)
+          }}
+          onFinishCompleted={(elapsedSeconds,proofId) => {
+            if(!proofId || navigator.onLine || elapsedSeconds<focusActivity.durationMinutes*60)return false
+            const next={...data,activities:data.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'cumprida',elapsedSeconds,proofId,reachedPercent:100,milestonesShown:[25,50,75,100],finishedAt:new Date().toISOString()})}
+            if(!saveAvittaData(next)) return false
+            setData(next);return true
+          }}
           onFinishAbandoned={(elapsedSeconds, reachedPercent, feelingNote) =>
             updateActivity(focusActivity.id, {
               status: 'desistida',
@@ -236,7 +275,7 @@ export default function App() {
           confirmState?.kind === 'clear-example'
             ? 'Apenas o exemplo inicial será removido. Você poderá começar do zero com calma.'
             : confirmState?.kind === 'clear-all'
-              ? 'Suas atividades e histórico salvos neste aparelho serão apagados.'
+              ? 'Suas atividades, comprovantes e histórico serão apagados. O perfil será mantido.'
               : confirmState?.kind === 'delete'
                 ? `Deseja remover "${confirmState.activity.title}"?`
                 : ''
