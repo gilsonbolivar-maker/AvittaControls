@@ -82,7 +82,7 @@ export function HistoryView({ activities }: HistoryViewProps) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="card-3d-featured rounded-2xl border border-accent/35 bg-accent-surface p-4">
           <p className="flex items-center gap-1.5 text-[13px] text-accent-soft">
-            <Flame className="h-4 w-4 text-[#936D49]" />
+            <Flame className="h-4 w-4 text-[#f5c518]" />
             Sequência
           </p>
           <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums text-ink">
@@ -231,7 +231,7 @@ export function HistoryView({ activities }: HistoryViewProps) {
                     {/* Emergencies used */}
                     {act.emergencies.length > 0 && (
                       <div className="mt-3 space-y-1.5 border-t border-line pt-3 text-[13px] text-ink-secondary">
-                        <p className="font-semibold text-[#643F25]">
+                        <p className="font-semibold text-[#f5c518]">
                           Emergências utilizadas: {act.emergencies.length}
                         </p>
                         {act.emergencies.map((ev, i) => {

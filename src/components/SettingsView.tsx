@@ -63,7 +63,7 @@ export function SettingsView({
       </div>
 
       {/* Airplane Mode status */}
-      <div className="card-3d rounded-3xl border border-white/70 bg-surface p-5">
+      <div className="card-3d rounded-3xl border border-white/10 bg-surface p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3.5">
             <div
@@ -130,7 +130,7 @@ export function SettingsView({
             onChange={(e) =>
               onUpdateSettings({ soundEnabled: e.target.checked })
             }
-            className="h-6 w-6 accent-[#366881]"
+            className="h-6 w-6 accent-[#f5c518]"
           />
         </label>
       </div>
@@ -225,7 +225,7 @@ export function SettingsView({
 
       {showIOSGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1D14]/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="Como instalar no iPhone"

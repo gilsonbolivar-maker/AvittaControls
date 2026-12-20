@@ -271,8 +271,8 @@ export function FocusScreen({
           </p>
 
           {!isOnline ? (
-            <div className="card-3d-warm mt-6 rounded-2xl border border-white/70 bg-[#F3ECE2]/94 p-4 text-[14px] leading-relaxed text-[#3D2C1E]">
-              <p className="font-semibold text-[#643F25]">
+            <div className="card-3d-warm mt-6 rounded-2xl border border-white/10 bg-[#1e1e1e]/94 p-4 text-[14px] leading-relaxed text-[#f5f2ea]">
+              <p className="font-semibold text-[#f5c518]">
                 Aparelho ainda sem conexão (Modo Avião ativo)
               </p>
               <p className="mt-1">
@@ -280,13 +280,13 @@ export function FocusScreen({
                 ícone do avião para voltar ao mundo, renovado.
               </p>
               {checkFeedback && (
-                <p className="mt-2 text-[13px] text-[#643F25]">{checkFeedback}</p>
+                <p className="mt-2 text-[13px] text-[#f5c518]">{checkFeedback}</p>
               )}
               <button
                 type="button"
                 onClick={() => handleCheckClick(false)}
                 disabled={isChecking}
-                className="btn-3d-soft mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#936D49]/40 bg-[#E7DAC9] px-4 text-[14px] font-semibold text-[#643F25] hover:bg-[#DECDB7] disabled:opacity-60"
+                className="btn-3d-soft mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#f5c518]/40 bg-[#2a2a2a] px-4 text-[14px] font-semibold text-[#f5c518] hover:bg-[#333333] disabled:opacity-60"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`}
@@ -298,7 +298,7 @@ export function FocusScreen({
             finishedOffline && (
               <div
                 role="status"
-                className="card-3d mt-6 flex items-center justify-center gap-2.5 rounded-2xl border border-white/75 bg-surface p-4 text-[14px] font-semibold text-accent-soft"
+                className="card-3d mt-6 flex items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-surface p-4 text-[14px] font-semibold text-accent-soft"
               >
                 <Wifi className="h-5 w-5 shrink-0 text-accent" />
                 Conexão restabelecida.
@@ -431,7 +431,7 @@ export function FocusScreen({
           {emergencyTimedOut ? (
             <p
               role="alert"
-              className="card-3d-warm mt-5 rounded-2xl border border-[#936D49]/40 bg-[#F3ECE2]/92 p-4 text-[16px] leading-relaxed text-[#3D2C1E]"
+              className="card-3d-warm mt-5 rounded-2xl border border-[#f5c518]/40 bg-[#1e1e1e]/92 p-4 text-[16px] leading-relaxed text-[#f5f2ea]"
             >
               {EMERGENCY_TIMEOUT_MESSAGE}
             </p>
@@ -518,7 +518,7 @@ export function FocusScreen({
         </div>
 
         {/* Clean sage progress bar with subtle 25/50/75 ticks */}
-        <div className="relative mt-6 h-3 w-full overflow-hidden rounded-full bg-[#366881]/16">
+        <div className="relative mt-6 h-3 w-full overflow-hidden rounded-full bg-[#f5c518]/16">
           <div
             className="h-full rounded-full bg-accent transition-all duration-500"
             style={{ width: `${percent}%` }}
@@ -538,7 +538,7 @@ export function FocusScreen({
         </div>
 
         {/* Finish criterion */}
-        <div className="card-3d mt-8 w-full rounded-2xl border border-white/75 bg-surface px-5 py-4 text-left">
+        <div className="card-3d mt-8 w-full rounded-2xl border border-white/10 bg-surface px-5 py-4 text-left">
           <p className="text-[12px] font-medium text-ink-muted">
             Como desejo finalizar
           </p>
@@ -551,23 +551,23 @@ export function FocusScreen({
         {isOnline && (
           <div
             role="alert"
-            className="card-3d-warm mt-7 w-full rounded-2xl border border-white/70 bg-[#F3ECE2]/94 p-5 text-left"
+            className="card-3d-warm mt-7 w-full rounded-2xl border border-white/10 bg-[#1e1e1e]/94 p-5 text-left"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#936D49] text-[#FAF7F2]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f5c518] text-[#111111]">
                 <Plane className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[16px] font-bold text-[#643F25]">
+                <p className="text-[16px] font-bold text-[#f5c518]">
                   {hasStarted
                     ? 'Atividade pausada — ative o Modo Avião para continuar'
                     : 'Ative o Modo Avião para começar'}
                 </p>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-[#3D2C1E]">
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#f5f2ea]">
                   {AIRPLANE_STEP_BY_STEP}
                 </p>
                 {checkFeedback && (
-                  <p className="mt-2 text-[13px] font-medium text-[#643F25]">
+                  <p className="mt-2 text-[13px] font-medium text-[#f5c518]">
                     {checkFeedback}
                   </p>
                 )}
