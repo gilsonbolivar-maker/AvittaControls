@@ -3,7 +3,7 @@ import {Discipline,Evolution} from './components/Week'
 import {getDateKey} from './utils/avittaRules'
 import {visibleFor} from './utils/googleAgenda'
 import {activeOwner,GoogleAgenda} from "./components/GoogleAgenda";
-import {Registration,type Profile} from './components/Access'
+import {Registration,ProfileEditor,type Profile} from './components/Access'
 import {PlansDialog} from './components/PlansDialog'
 import {importAgenda} from './utils/agenda'
 import {uid} from './utils/avittaStorage'
@@ -180,6 +180,7 @@ export default function App() {
           <h2 className="text-lg font-bold">Seu acesso</h2>
           <p className="text-sm">{trialHours>0?'Teste grátis · '+trialHours+' h restantes':'Seu teste terminou. Acesso liberado durante a avaliação, sem cobrança.'}</p>
           <button type="button" className="action" onClick={()=>setPlansOpen(true)}>Ver planos</button>
+          <ProfileEditor profile={profile} onSave={setProfile}/>
           <h2 className="text-lg font-bold">Sua agenda</h2>
           {!import.meta.env.VITE_CALENDAR_API && <p className="text-sm text-ink-muted">A conexão automática com o Google Agenda ainda está em preparação. Por enquanto, escolha um arquivo da sua agenda para importar os compromissos.</p>}
           <p className="text-sm text-ink-muted">Inclua de uma vez os próximos compromissos do arquivo .ics. Séries diárias e semanais entram pelos próximos 90 dias. Repetidos são ignorados. A importação por arquivo não sincroniza alterações.</p>
