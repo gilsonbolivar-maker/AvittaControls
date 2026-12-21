@@ -36,7 +36,7 @@ interface FocusScreenProps {
   onProgress: (patch: Partial<Activity>) => void;
   onFinishCompleted: (elapsed: number, proofId:string) => boolean;
   onPause:(seconds:number,milestones:MilestoneKey[])=>void;
-  onInterrupt: (seconds:number, reason:string) => void;
+  onInterrupt: (seconds:number, reason:string, reset?:boolean) => void;
   onFinishAbandoned: (
     elapsedSeconds: number,
     reachedPercent: number,
@@ -205,7 +205,7 @@ export function FocusScreen({
     prevOnlineRef.current = isOnline;
     if(offlineOnly && mode !== 'concluida' && !prev && isOnline && elapsedSeconds>0 && !ended.current){
       ended.current=true;
-      onInterrupt(elapsedSeconds,'A conexão voltou. A sessão foi interrompida. Você pode recomeçar quando quiser.');
+      onInterrupt(elapsedSeconds,'A conexão voltou. A sessão foi interrompida. Seu tempo ficou guardado: retome de onde parou.');
     }
   }, [mode,isOnline,elapsedSeconds,onInterrupt]);
   const ended=useRef(false);
@@ -217,7 +217,7 @@ export function FocusScreen({
     const interrupt=()=>{
       if(!ended.current && elapsedSeconds>0){
         ended.current=true;
-        onInterrupt(elapsedSeconds,'A conexão voltou. Você pode recomeçar quando quiser.');
+        onInterrupt(elapsedSeconds,'A conexão voltou. Seu tempo ficou guardado: retome de onde parou.');
       }
     };
     window.addEventListener('online',interrupt);
@@ -283,7 +283,7 @@ export function FocusScreen({
       {photo && <p>Foto selecionada</p>}
       {failure && <p role="alert">{failure}</p>}
       <button className="action w-full" disabled={!photo||busy} onClick={handleComplete}>{busy?'Salvando…':'Salvar foto e concluir'}</button>
-      <button disabled={busy} className="w-full p-3" onClick={()=>{ended.current=true;onInterrupt(elapsedSeconds,'Sem foto, a atividade continua pendente. O tempo foi zerado.')}}>Deixar pendente</button>
+      <button disabled={busy} className="w-full p-3" onClick={()=>{ended.current=true;onInterrupt(elapsedSeconds,'Sem foto, a atividade continua pendente. O tempo foi zerado.',true)}}>Deixar pendente</button>
      </div>
     </div>
   );
@@ -401,7 +401,7 @@ export function FocusScreen({
             Tudo bem parar agora
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">
-            Ao desistir, o tempo volta a zero. Você esteve aqui por{' '}
+            Seu tempo fica guardado e você pode retomar de onde parou. Você esteve aqui por{' '}
             <span className="font-mono tabular-nums text-accent-soft">
               {formatClock(elapsedSeconds)}
             </span>{' '}

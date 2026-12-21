@@ -265,9 +265,11 @@ export default function App() {
             updateActivity(focusActivity.id,{status:'planejada',elapsedSeconds:elapsed,reachedPercent:Math.floor(elapsed*100/(focusActivity.durationMinutes*60)),milestonesShown:milestones})
             setFocusActivityId(null);showDay(focusActivity.date);setToast('Tempo salvo. Retome quando quiser.')
           }}
-          onInterrupt={(elapsed,reason)=>{
-            const attempt:Activity={...focusActivity,id:uid(),status:'interrompida',finishedAt:new Date().toISOString(),elapsedSeconds:elapsed,reachedPercent:Math.min(99,Math.floor(elapsed*100/(focusActivity.durationMinutes*60)))}
-            setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]})]}))
+          onInterrupt={(elapsed,reason,reset)=>{
+            const reached=Math.min(99,Math.floor(elapsed*100/(focusActivity.durationMinutes*60)))
+            const attempt:Activity={...focusActivity,id:uid(),status:'interrompida',finishedAt:new Date().toISOString(),elapsedSeconds:elapsed,reachedPercent:reached}
+            // Retomada: guarda o tempo já cumprido na atividade pendente (exceto quando pedido para zerar).
+            setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:reset?{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]}:{...a,status:'planejada',elapsedSeconds:elapsed,reachedPercent:reached,emergencies:[]})]}))
             setFocusActivityId(null);showDay(focusActivity.date);setToast(reason)
           }}
           onFinishCompleted={(elapsedSeconds,proofId) => {
@@ -278,8 +280,9 @@ export default function App() {
           }}
           onFinishAbandoned={(elapsedSeconds,reachedPercent,feelingNote)=>{
             const attempt:Activity={...focusActivity,id:uid(),status:'desistida',elapsedSeconds,reachedPercent,feelingNote,finishedAt:new Date().toISOString()}
-            setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'planejada',elapsedSeconds:0,reachedPercent:0,milestonesShown:[],emergencies:[]})]}))
-            setToast('Atividade pendente. Você pode recomeçar do início.')
+            // Retomada: a atividade volta a pendente com o tempo já cumprido guardado.
+            setData(prev=>({...prev,activities:[attempt,...prev.activities.map((a):Activity=>a.id!==focusActivity.id?a:{...a,status:'planejada',elapsedSeconds,reachedPercent:Math.min(99,reachedPercent),emergencies:[]})]}))
+            setToast('Atividade pendente. Seu tempo ficou guardado: retome de onde parou quando quiser.')
           }}
           onCloseAfterFinish={() => {
             setFocusActivityId(null);
