@@ -62,7 +62,9 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
-          globIgnores: ['**/ping.txt'],
+          // Avisos com o app fechado (Web Push): ver web-static/push-sw.js
+          importScripts: ['push-sw.js'],
+          globIgnores: ['**/ping.txt', '**/push-sw.js'],
           navigateFallbackDenylist: [/\/ping\.txt/],
           runtimeCaching: [
             {

@@ -1,6 +1,7 @@
 import { Bell, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { reminders } from '../utils/week';
+import { disablePush, pushSupported, syncPush, type PushReminder } from '../utils/push';
 import type { Activity } from '../types/avitta';
 
 export function Alerts({
@@ -35,6 +36,25 @@ export function Alerts({
     };
   }, []);
   const items = reminders(activities, now);
+  // Avisos com o app fechado: manda ao servidor os próximos avisos sempre que a lista muda.
+  const upcoming: PushReminder[] = items
+    .filter((i) => i.at > now)
+    .map((i) => ({
+      at: i.at,
+      tag: i.key,
+      title: 'AVITTA',
+      body: (i.minutes ? 'Começa em 10 minutos' : 'Hora de começar') + ' · ' + i.activity.title,
+    }));
+  const upcomingKey = upcoming.map((u) => u.tag + u.body).join('|');
+  const upcomingRef = useRef(upcoming);
+  upcomingRef.current = upcoming;
+  useEffect(() => {
+    if (!enabled || !pushSupported()) return;
+    const t = setTimeout(() => {
+      syncPush(upcomingRef.current).catch(() => {});
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [enabled, upcomingKey]);
   const past = items.filter((i) => i.at <= now).reverse();
   const unread = past.filter((i) => i.at > read).length;
   useEffect(() => {
@@ -92,6 +112,18 @@ export function Alerts({
       localStorage.setItem('avitta-alerts', enabled ? 'no' : 'yes');
       enable(!enabled);
       setMessage('');
+      if (enabled) {
+        void disablePush();
+      } else if (!pushSupported()) {
+        setMessage('Neste aparelho os avisos só chegam com o AVITTA aberto. No iPhone, instale o app na Tela de Início para receber com ele fechado.');
+      } else {
+        try {
+          await syncPush(upcomingRef.current, true);
+          setMessage('Pronto. Enviamos um aviso de teste: os próximos chegam mesmo com o AVITTA fechado, se houver internet.');
+        } catch {
+          setMessage('Avisos ligados só com o AVITTA aberto. Sem internet agora para ligar os avisos com o app fechado. Tente de novo com internet.');
+        }
+      }
     } catch {
       setMessage('Avisos do aparelho indisponíveis. Use o sininho no AVITTA.');
     }
@@ -141,8 +173,9 @@ export function Alerts({
             </button>
           </div>
           <p className="text-sm">
-            Avisos 10 minutos antes e no horário, com o AVITTA aberto e ativo. O
-            aparelho pode atrasar avisos em segundo plano.
+            Avisos 10 minutos antes e no horário, mesmo com o AVITTA fechado.
+            Precisa de internet na hora do aviso: em Modo Avião ele chega quando
+            a internet voltar. No iPhone, só com o app instalado na Tela de Início.
           </p>
           <button className="text-accent py-2" onClick={toggle}>
             {enabled
