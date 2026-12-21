@@ -1,7 +1,41 @@
 import {useEffect,useState} from 'react'
 import {readPhoto} from '../utils/proof'
 
-export type Profile={name:string;phone:string;email:string;started:number}
+export type Payment=''|'pix'|'cartao'|'boleto'
+export type Profile={name:string;phone:string;email:string;started:number;payment?:Payment}
+export const PAYMENT_LABEL:Record<Payment,string>={'':'Não escolhido',pix:'Pix',cartao:'Cartão de crédito',boleto:'Boleto'}
+// Edição dos dados em Ajustes. Tudo fica só neste navegador (localStorage).
+// O meio de pagamento é só uma preferência: não há cobrança ligada ainda.
+export function ProfileEditor({profile,onSave}:{profile:Profile;onSave:(profile:Profile)=>void}){
+ const [editing,setEditing]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false)
+ if(!editing)return <div className="space-y-1">
+  <h2 className="text-lg font-bold">Seus dados</h2>
+  <p className="text-sm break-words">{profile.name} · {profile.phone}</p>
+  <p className="text-sm break-words">{profile.email||'Sem e-mail'}</p>
+  <p className="text-sm">Pagamento preferido: {PAYMENT_LABEL[profile.payment||'']}</p>
+  {saved&&<p role="status" className="text-sm text-accent">Dados salvos.</p>}
+  <button type="button" className="action mt-2" onClick={()=>{setEditing(true);setSaved(false)}}>Editar dados</button>
+ </div>
+ return <form className="space-y-3" onSubmit={e=>{
+   e.preventDefault();const d=new FormData(e.currentTarget)
+   const next:Profile={...profile,name:String(d.get('name')).trim(),phone:String(d.get('tel')).trim(),email:String(d.get('email')).trim(),payment:String(d.get('payment')) as Payment}
+   if(!next.name)return setError('Preencha o nome.')
+   if(next.phone.replace(/\D/g,'').length<8)return setError('Confira o telefone com DDD.')
+   try{localStorage.setItem('avitta-profile',JSON.stringify(next))}catch{return setError('Não foi possível salvar neste navegador.')}
+   onSave(next);setError('');setEditing(false);setSaved(true)
+  }}>
+  <h2 className="text-lg font-bold">Editar seus dados</h2>
+  <label className="block text-sm">Nome<input name="name" required autoComplete="name" defaultValue={profile.name} className="entry"/></label>
+  <label className="block text-sm">Telefone com DDD<input name="tel" required type="tel" autoComplete="tel" defaultValue={profile.phone} className="entry"/></label>
+  <label className="block text-sm">E-mail<input name="email" required type="email" autoComplete="email" defaultValue={profile.email} className="entry"/></label>
+  <label className="block text-sm">Meio de pagamento preferido<select name="payment" defaultValue={profile.payment||''} className="entry">
+   {(Object.keys(PAYMENT_LABEL) as Payment[]).map(k=><option key={k} value={k}>{PAYMENT_LABEL[k]}</option>)}
+  </select></label>
+  <p className="text-sm text-ink-muted">⚠️ O pagamento ainda não está ligado. Aqui você só guarda sua preferência; nenhuma cobrança é feita. Seus dados ficam só neste aparelho.</p>
+  {error&&<p role="alert" className="text-sm text-accent">{error}</p>}
+  <div className="flex gap-3"><button className="action">Salvar</button><button type="button" className="px-4 text-ink-muted" onClick={()=>{setEditing(false);setError('')}}>Cancelar</button></div>
+ </form>
+}
 export function Registration({onSave}:{onSave:(profile:Profile)=>void}){
  const [error,fail]=useState(false)
  return <main className="min-h-[100dvh] mx-auto max-w-md px-6 py-10 space-y-6">
