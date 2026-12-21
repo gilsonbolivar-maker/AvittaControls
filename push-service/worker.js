@@ -53,20 +53,23 @@ export async function encryptPayload(sub, text, salt = crypto.getRandomValues(ne
 }
 
 // RFC 8292: assinatura VAPID (JWT ES256).
-export async function vapidAuth(endpoint, env) {
+export async function vapidAuth(endpoint, env, cache) {
   const aud = new URL(endpoint).origin;
+  if (cache?.has(aud)) return cache.get(aud);
   const head = b64u.enc(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
   const body = b64u.enc(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.VAPID_SUBJECT })));
   const key = await crypto.subtle.importKey('jwk', JSON.parse(env.VAPID_PRIVATE), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head + '.' + body));
-  return `vapid t=${head}.${body}.${b64u.enc(sig)}, k=${env.VAPID_PUBLIC}`;
+  const value = `vapid t=${head}.${body}.${b64u.enc(sig)}, k=${env.VAPID_PUBLIC}`;
+  cache?.set(aud, value);
+  return value;
 }
 
-export async function sendPush(sub, message, env, ttl = 1800) {
+export async function sendPush(sub, message, env, ttl = 1800, cache) {
   const res = await fetch(sub.endpoint, {
     method: 'POST',
     headers: {
-      Authorization: await vapidAuth(sub.endpoint, env),
+      Authorization: await vapidAuth(sub.endpoint, env, cache),
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
       TTL: String(ttl),
@@ -145,16 +148,19 @@ async function handle(req, env) {
 
 async function tick(env) {
   await ensureSchema(env.DB);
+  // Plano grátis: no máximo 50 chamadas externas por execução. O que sobrar sai no minuto seguinte.
+  const perRun = Number(env.MAX_PER_RUN) || 40;
   const now = Date.now();
   const due = await env.DB.prepare(
-    'SELECT r.sub_id, r.tag, r.title, r.body, s.endpoint, s.p256dh, s.auth FROM reminders r JOIN subs s ON s.id = r.sub_id WHERE r.sent = 0 AND r.at <= ? AND r.at > ? ORDER BY r.at LIMIT 300',
-  ).bind(now + 20e3, now - 15 * 60e3).all();
+    'SELECT r.sub_id, r.tag, r.title, r.body, s.endpoint, s.p256dh, s.auth FROM reminders r JOIN subs s ON s.id = r.sub_id WHERE r.sent = 0 AND r.at <= ? AND r.at > ? ORDER BY r.at LIMIT ?',
+  ).bind(now + 20e3, now - 15 * 60e3, perRun).all();
   const gone = new Set();
+  const vapid = new Map();
   for (const r of due.results) {
     if (gone.has(r.sub_id)) continue;
     let status = 0;
     try {
-      status = await sendPush({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, { title: r.title, body: r.body, tag: r.tag }, env);
+      status = await sendPush({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, { title: r.title, body: r.body, tag: r.tag }, env, 1800, vapid);
     } catch { status = 0; }
     if (status === 404 || status === 410) {
       gone.add(r.sub_id);
