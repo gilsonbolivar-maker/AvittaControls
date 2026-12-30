@@ -64,8 +64,8 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
           // Avisos com o app fechado (Web Push): ver web-static/push-sw.js
           importScripts: ['push-sw.js'],
-          globIgnores: ['**/ping.txt', '**/push-sw.js'],
-          navigateFallbackDenylist: [/\/ping\.txt/],
+          globIgnores: ['ecossistema/**', '**/ping.txt', '**/push-sw.js'],
+          navigateFallbackDenylist: [/[/]AvittaControls[/]ecossistema([/]|$)/, /\/ping\.txt/],
           runtimeCaching: [
             {
               urlPattern: ({ url }) => url.pathname.endsWith('/ping.txt'),
